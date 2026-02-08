@@ -1,0 +1,91 @@
+import requests
+from telegram import Update
+from telegram.ext import (
+    ApplicationBuilder,
+    CommandHandler,
+    ContextTypes
+)
+
+BOT_TOKEN = "8552269574:AAFDmJ09H20X9IIg8LuhrH6avIF4EifN9Po"
+
+APIS = {
+    "num": "https://abbas-apis.vercel.app/api/num-name?number={}",
+    "phone": "https://abbas-apis.vercel.app/api/phone?number={}",
+    "pak": "https://abbas-apis.vercel.app/api/pakistan?number={}",
+    "global": "http://erox.shop/numapi.php?mobile={}&key=KRISH",
+
+    "instagram": "https://abbas-apis.vercel.app/api/instagram?username={}",
+    "instagram2": "https://mediafire.m2hgamerz.workers.dev/api/instagram?username={}",
+    "github": "https://abbas-apis.vercel.app/api/github?username={}",
+    "telegram": "https://api.b77bf911.workers.dev/telegram?user={}",
+
+    "ff": "https://abbas-apis.vercel.app/api/ff-info?uid={}",
+    "ffban": "https://abbas-apis.vercel.app/api/ff-ban?uid={}",
+
+    "pan": "https://pan.amorinthz.workers.dev/?key=AMORINTH&pan={}",
+    "ifsc": "https://abbas-apis.vercel.app/api/ifsc?ifsc={}",
+    "fampay": "https://api.b77bf911.workers.dev/upi2?id={}",
+
+    "ip": "https://abbas-apis.vercel.app/api/ip?ip={}",
+    "email": "https://abbas-apis.vercel.app/api/email?mail={}",
+
+    "aadhaar": "https://adhaar.khna04221.workers.dev/?aadhaar={}",
+    "vehicle": "https://vehicle-info-api-abhi.vercel.app/?rc_number={}",
+    "pincode": "https://api.postalpincode.in/pincode/{}",
+}
+
+
+async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    await update.message.reply_text(
+        "🤖 *Multi-API Lookup Bot*\n\n"
+        "Use commands like:\n"
+        "`/phone 9876543210`\n"
+        "`/instagram username`\n"
+        "`/ip 8.8.8.8`\n\n"
+        "Powered by @dailyb1ns",
+        parse_mode="Markdown"
+    )
+
+
+async def api_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    command = update.message.text.split()[0][1:]
+    args = context.args
+
+    if not args:
+        await update.message.reply_text("❌ Please provide required input.")
+        return
+
+    value = args[0]
+    url = APIS.get(command)
+
+    if not url:
+        await update.message.reply_text("❌ Unknown command.")
+        return
+
+    try:
+        response = requests.get(url.format(value), timeout=15)
+        data = response.json()
+
+        formatted = f"🔍 *Result for* `{value}`\n\n"
+        formatted += "```json\n" + str(data) + "\n```"
+
+        await update.message.reply_text(formatted, parse_mode="Markdown")
+
+    except Exception as e:
+        await update.message.reply_text(f"⚠️ Error:\n`{e}`", parse_mode="Markdown")
+
+
+def main():
+    app = ApplicationBuilder().token(BOT_TOKEN).build()
+
+    app.add_handler(CommandHandler("start", start))
+
+    for cmd in APIS.keys():
+        app.add_handler(CommandHandler(cmd, api_handler))
+
+    print("✅ Bot is running...")
+    app.run_polling()
+
+
+if __name__ == "__main__":
+    main()
